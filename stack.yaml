@@ -1,0 +1,4 @@
+resolver: ghc-9.10.3
+system-ghc: true
+packages:
+  - .
