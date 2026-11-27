@@ -3,6 +3,7 @@ module Synth.Wave
   , Interp (..)
   , Staccato (..)
   , generateSamples
+  , applyStaccato
   ) where
 
 import Data.List (mapAccumL)
@@ -28,7 +29,7 @@ data Staccato = Staccato
   { staccatoOnMs :: Double
   , staccatoOffMs :: Double
   }
-  deriving (Eq)
+  deriving (Eq, Show)
 
 -- | Generate samples in the range [-1, 1] for a (possibly swept) tone.
 -- Frequency is integrated into phase sample-by-sample so a start-hz/end-hz
@@ -75,7 +76,7 @@ waveformValue Sawtooth p = 2 * (x - fromIntegral (floor (x + 0.5) :: Integer))
   where
     x = p / (2 * pi)
 
--- | Gate the signal on and off. The underlying tone (and any frequency sweep)
+-- | Gate the signal on and off. The underlying sound (and any frequency sweep)
 -- keeps running through the silent gaps, so each note picks up the sweep
 -- where it would have been. Each note gets its own short fade (up to 5ms,
 -- capped to a quarter of the note) so the gating doesn't click.

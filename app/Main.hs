@@ -1,40 +1,16 @@
 module Main (main) where
 
-import Synth.Options (Options (..), parseArgs)
-import Synth.Wav (writeWavFile)
-import Synth.Wave (Staccato (..), generateSamples)
-import System.Environment (getArgs)
-import System.Exit (exitFailure, exitSuccess)
-import System.IO (hPutStrLn, stderr)
+import Data.List (intercalate)
+import Options (Options (..), optionsSound, parseOptions)
+import Synth.Sound
 import Text.Printf (printf)
 
 main :: IO ()
 main = do
-  args <- getArgs
-  if any (`elem` ["-h", "--help"]) args
-    then putStrLn usage >> exitSuccess
-    else case parseArgs args of
-      Left err -> do
-        hPutStrLn stderr ("Error: " ++ err)
-        hPutStrLn stderr ""
-        hPutStrLn stderr usage
-        exitFailure
-      Right opts -> runSynth opts
-
-runSynth :: Options -> IO ()
-runSynth opts = do
-  let (totalSamples, samples) =
-        generateSamples
-          (optWave opts)
-          (optInterp opts)
-          (optStartFreq opts)
-          (optEndFreq opts)
-          (optSampleRate opts)
-          (optDurationMs opts)
-          (optStaccato opts)
-  writeWavFile (optOutput opts) (optSampleRate opts) totalSamples samples
+  opts <- parseOptions
+  total <- writeSound (optOutput opts) (optSampleRate opts) (optionsSound opts)
   printf
-    "Wrote %s: %s wave, %.0f ms, %.1f Hz -> %.1f Hz (%s interpolation)%s, %d Hz sample rate, %d samples\n"
+    "Wrote %s: %s wave, %.0f ms, %.1f Hz -> %.1f Hz (%s interpolation)%s%s, %d Hz sample rate, %d samples\n"
     (optOutput opts)
     (show (optWave opts))
     (optDurationMs opts)
@@ -42,34 +18,23 @@ runSynth opts = do
     (optEndFreq opts)
     (show (optInterp opts))
     (maybe "" describeStaccato (optStaccato opts))
+    (describeEffects opts)
     (optSampleRate opts)
-    totalSamples
+    total
 
 describeStaccato :: Staccato -> String
 describeStaccato (Staccato on off) = printf ", staccato %.0f ms on / %.0f ms off" on off
 
-usage :: String
-usage =
-  unlines
-    [ "chirptune - generate a synthesized test tone as a WAV file"
-    , ""
-    , "USAGE:"
-    , "  chirptune --duration <ms> --start-freq <hz> [OPTIONS]"
-    , ""
-    , "OPTIONS:"
-    , "  --duration <ms>         Duration of the sound in milliseconds (required)"
-    , "  --wave <type>            Waveform: sine | square | sawtooth (default: sine)"
-    , "  --start-freq <hz>        Starting frequency in Hz (required)"
-    , "  --end-freq <hz>          Ending frequency in Hz (default: same as start-freq)"
-    , "  --interp <mode>          Frequency interpolation: linear | square (default: linear)"
-    , "  --sample-rate <hz>       Sample rate in Hz (default: 44100)"
-    , "  --output <file>          Output WAV file path (default: output.wav)"
-    , "  --staccato <on>:<off>    Alternate between <on> ms of sound and <off> ms of silence"
-    , "                           (a single value like 100 means 100:100; default: off)"
-    , "  -h, --help               Show this help text"
-    , ""
-    , "EXAMPLES:"
-    , "  chirptune --duration 2000 --wave sine --start-freq 220 --end-freq 880 --interp linear --output sweep.wav"
-    , "  chirptune --duration 500 --wave square --start-freq 440 --output beep.wav"
-    , "  chirptune --duration 2000 --wave square --start-freq 880 --staccato 100:100 --output alarm.wav"
-    ]
+describeEffects :: Options -> String
+describeEffects o
+  | null effects = ""
+  | otherwise = ", effects: " ++ intercalate " -> " effects
+  where
+    effects =
+      concat
+        [ maybe [] (\f -> [printf "stretch x%.2f" f]) (optStretch o)
+        , maybe [] (\(Freeze a h) -> [printf "freeze at %.0f ms for %.0f ms" a h]) (optFreeze o)
+        , maybe [] (\(Flanger r d f) -> [printf "flanger %.2f Hz / %.1f ms / fb %.2f" r d f]) (optFlanger o)
+        , maybe [] (\(Echo d k v) -> [printf "echo %.0f ms / decay %.2f / reverb %.2f" d k v]) (optEcho o)
+        , maybe [] (\(Wind a g) -> [printf "wind %.2f / gusts %.2f Hz" a g]) (optWind o)
+        ]

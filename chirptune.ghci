@@ -1,0 +1,5 @@
+-- chirptune REPL helpers. Load with  :script chirptune.ghci  inside the REPL, or start it with
+--   cabal repl chirptune-demo --repl-options=-ghci-script=chirptune.ghci
+-- :play <Sound expression>   render at 44.1 kHz to /tmp/chirp-play.wav and play it
+-- Change `aplay -q` to your player: pw-play, paplay, `ffplay -autoexit -nodisp`, or afplay (macOS).
+:def play \s -> return ("_ <- writeSound \"/tmp/chirp-play.wav\" 44100 (" ++ s ++ ")\n:! aplay -q /tmp/chirp-play.wav")

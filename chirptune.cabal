@@ -6,13 +6,37 @@ license:            MIT
 license-file:       LICENSE
 build-type:         Simple
 
-executable chirptune
-    main-is:          Main.hs
-    hs-source-dirs:   app, src
-    other-modules:    Synth.Wave
-                    , Synth.Wav
-                    , Synth.Options
-    build-depends:    base >=4 && <5
-                    , bytestring
+common shared
     default-language: Haskell2010
     ghc-options:      -Wall -O2
+
+library
+    import:           shared
+    hs-source-dirs:   src
+    exposed-modules:  Synth.Sound
+                    , Synth.Effects
+                    , Synth.Spectral
+                    , Synth.Signal
+                    , Synth.Wave
+                    , Synth.Wav
+    build-depends:    base >=4 && <5
+                    , bytestring
+                    , array
+
+executable chirptune
+    import:           shared
+    main-is:          Main.hs
+    hs-source-dirs:   app
+    other-modules:    Options
+    build-depends:    base >=4 && <5
+                    , chirptune
+                    , optparse-applicative >=0.18 && <0.19
+
+executable chirptune-demo
+    import:           shared
+    main-is:          Demo.hs
+    hs-source-dirs:   examples
+    build-depends:    base >=4 && <5
+                    , chirptune
+                    , directory
+                    , filepath
